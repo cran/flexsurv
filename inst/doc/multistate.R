@@ -63,8 +63,8 @@ legend("topleft", inset = c(0, 0.3), c("Non-parametric", "Exponential", "Weibull
 pmatrix.fs(cfwei, t = c(5, 10), trans = tmat)
 
 ## ----eval=FALSE-------------------------------------------
-#  pmatrix.simfs(crwei, trans = tmat, t = 5)
-#  pmatrix.simfs(crwei, trans = tmat, t = 10)
+# pmatrix.simfs(crwei, trans = tmat, t = 5)
+# pmatrix.simfs(crwei, trans = tmat, t = 10)
 
 ## ---------------------------------------------------------
 ptc <- probtrans(mfcox, predt = 0, direction = "forward")[[1]]
@@ -75,10 +75,10 @@ ptw <- probtrans(mfwei, predt = 0, direction = "forward")[[1]]
 round(ptw[ptw$time %in% c(5, 10),], 3)
 
 ## ----eval=FALSE-------------------------------------------
-#  mssample(mrcox$Haz, trans = tmat, clock = "reset", M = 1000,
-#           tvec = c(5, 10))
-#  mssample(mrwei$Haz, trans = tmat, clock = "reset", M = 1000,
-#           tvec = c(5, 10))
+# mssample(mrcox$Haz, trans = tmat, clock = "reset", M = 1000,
+#          tvec = c(5, 10))
+# mssample(mrwei$Haz, trans = tmat, clock = "reset", M = 1000,
+#          tvec = c(5, 10))
 
 ## ---------------------------------------------------------
 tmat_nobos <- rbind("No BOS"=c(NA,1,2),

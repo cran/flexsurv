@@ -87,8 +87,17 @@ flexsurvreg(
 working environment.}
 
 \item{weights}{Optional numeric variable giving weights for each
-individual in the data.  The fitted model is then defined by
-maximising the weighted sum of the individual-specific log-likelihoods.}
+  individual in the data.  The fitted model is then defined by
+  maximising the weighted sum of the individual-specific
+  log-likelihoods.
+
+  The \code{res} and \code{res.t} component of the model object will
+  then also include a "robust" standard error defined by a
+  sandwich estimator (see, e.g. Lin and Wei, JASA (1989) 84(408):
+  1074–1078), however this is only available for parametric
+  distributions where the derivatives of the likelhood are
+  available analytically (exponential, Weibull, Gompertz and the
+  hazard-based spline model) .}
 
 \item{bhazard}{Optional variable giving expected hazards for relative
   survival models.  The model is described by Nelson et al. (2007).
@@ -144,19 +153,25 @@ argument has been used. Default is \code{options()$na.action}.}
   identifies the location parameters, and whether covariates on these
   parameters represent a proportional hazards (PH) or accelerated failure
   time (AFT) model.  In an accelerated failure time model, the covariate
-  speeds up or slows down the passage of time.  So if the coefficient
-  (presented on the log scale) is log(2), then doubling the covariate value
-  would give half the expected survival time.
+  speeds up or slows down the passage of time.  The relation of the
+  reported coefficient to the "time acceleration factor" or hazard ratio
+  is described for
+  each distribution in the "Distributions reference" vignette.  Note the
+  interpretation of the sign of the coefficient may be different for
+  different distributions.   The table below indicates the interpretation
+  of a higher value for the coefficient in terms of the hazard or risk of
+  the event: "higher" meaning higher risk, and "lower" meaning lower risk. 
 
-  \tabular{llll}{ \code{"gengamma"} \tab Generalized gamma (stable) \tab mu
-  \tab AFT \cr \code{"gengamma.orig"} \tab Generalized gamma (original) \tab
-  scale \tab AFT \cr \code{"genf"} \tab Generalized F (stable) \tab mu \tab
-  AFT \cr \code{"genf.orig"} \tab Generalized F (original) \tab mu \tab AFT
-  \cr \code{"weibull"} \tab Weibull \tab scale \tab AFT \cr \code{"gamma"}
-  \tab Gamma \tab rate \tab AFT \cr \code{"exp"} \tab Exponential \tab rate
-  \tab PH \cr \code{"llogis"} \tab Log-logistic \tab scale \tab AFT \cr
-  \code{"lnorm"} \tab Log-normal \tab meanlog \tab AFT \cr \code{"gompertz"}
-  \tab Gompertz \tab rate \tab PH \cr }
+  \tabular{lllll}{ \code{"gengamma"} \tab Generalized gamma (stable) \tab mu
+  \tab AFT \tab lower \cr \code{"gengamma.orig"} \tab Generalized gamma (original) \tab
+  scale \tab AFT \tab lower \cr \code{"genf"} \tab Generalized F (stable) \tab mu \tab
+  AFT \tab lower \cr \code{"genf.orig"} \tab Generalized F (original) \tab mu \tab AFT \tab lower
+  \cr \code{"weibull"} \tab Weibull \tab scale \tab AFT \tab lower \cr 
+  \code{"weibullPH"} \tab Weibull \tab scale \tab PH \tab higher \cr \code{"gamma"}
+  \tab Gamma \tab rate \tab AFT \tab higher \cr \code{"exp"} \tab Exponential \tab rate
+  \tab PH \tab higher \cr \code{"llogis"} \tab Log-logistic \tab scale \tab AFT \tab lower \cr
+  \code{"lnorm"} \tab Log-normal \tab meanlog \tab AFT \tab lower \cr \code{"gompertz"}
+  \tab Gompertz \tab rate \tab PH \tab higher \cr }
 
   \code{"exponential"} and \code{"lognormal"} can be used as aliases for
   \code{"exp"} and \code{"lnorm"}, for compatibility with
@@ -304,16 +319,32 @@ control list. See \code{\link{optim}} for details.}
 \value{
 A list of class \code{"flexsurvreg"} containing information about
   the fitted model.  Components of interest to users may include:
-  \item{call}{A copy of the function call, for use in post-processing.}
-  \item{dlist}{List defining the survival distribution used.}
+
+\item{call}{A copy of the function call, for use in post-processing.}
+
+\item{dlist}{List defining the survival distribution used.}
+
   \item{res}{Matrix of maximum likelihood estimates and confidence limits,
-  with parameters on their natural scales.} \item{res.t}{Matrix of maximum
+  with parameters on their natural scales.
+
+  Note the standard error \code{se} on the natural scale is determined from the standard error
+  on the real scale (in component \code{res.t}) using the delta method,
+  which will be inaccurate if the estimate is not roughly normally distributed on
+  either scale.  The confidence interval on the natural scale is simply obtained by transforming
+  the limits on the real scale, which is much more reliable. 
+}
+
+\item{res.t}{Matrix of maximum
   likelihood estimates and confidence limits, with parameters all
   transformed to the real line (using a log transform for all built-in
   models where this is necessary).  The
   \code{\link{coef}}, \code{\link{vcov}}
   and \code{\link{confint}} methods for \code{flexsurvreg} objects work on
-  this scale.} \item{coefficients}{The transformed maximum likelihood
+  this scale.
+}
+
+
+\item{coefficients}{The transformed maximum likelihood
   estimates, as in \code{res.t}. Calling \code{coef()} on a
   \code{\link{flexsurvreg}} object simply returns this component.}
   \item{loglik}{Log-likelihood. This will differ from Stata, where the sum

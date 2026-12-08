@@ -58,7 +58,13 @@
 ##'
 ##' \code{"quantile"} for quantiles of the survival time distribution.
 ##'
-##' \code{"link"} for the fitted value of the location parameter (i.e. the "linear predictor" but on the natural scale of the parameter, not on the log scale)
+##' \code{"link"} for the fitted value of the location parameter
+##' (i.e. the "linear predictor" but on the natural scale of the
+##' parameter, not a transformed scale).  For example, positive
+##' location parameters (like \code{rate} in the exponential) are not
+##' log transformed and remain positive, while unrestricted location
+##' parameters (like \code{meanlog} for the log normal) remain
+##' unrestricted.
 ##'
 ##' Ignored if \code{"fn"} is specified.
 ##'
@@ -183,7 +189,7 @@ summary.flexsurvreg <- function(object, newdata=NULL, X=NULL, type="survival",
          nx <- attr(args, "nx")
          nt <- attr(args, "nt")
          resdf <- res[,setdiff(names(res), colnames(nd)),drop=FALSE]
-         res <- split(resdf, rep(1:nx, each=nt))
+         res <- split(resdf, rep(1:nx, each=if(cross)nt else 1))
          names(res) <- covnames_untidy
          res <- lapply(res, function(x)setNames(as.data.frame(x), names(resdf)))
          for (i in seq_along(res)) row.names(res[[i]]) <- NULL
@@ -354,7 +360,7 @@ summary_fns <- function(x, type){
              ret = x$dfns$q(qu_from_start,...)
            },
            "hazard" = function(t,start,...) {
-               ret <- x$dfns$h(t,...) * (1 - x$dfns$p(start,...))
+               ret <- x$dfns$h(t,...)
                ret[t<start] <- 0
                ret
            },

@@ -198,3 +198,26 @@ test_that("newdata in summary and predict with no covariates",{
   pred <- predict(fitw, newdata=nd, type="quantile", p=c(0.1, 0.9))
   expect_equal(nrow(pred), nrow(nd))
 })
+
+test_that("Summary function: cross and tidy",{
+  fitw <- flexsurvreg(Surv(futime, fustat) ~ age, data = ovarian, dist="weibull")
+  nd <- model.frame(fitw)[1:2,]
+  s1 <- summary(fitw, newdata=nd, t=ovarian$futime[1:2], cross=FALSE, ci=FALSE)[[2]]
+  s2 <- summary(fitw, newdata=nd, t=ovarian$futime[1:2], cross=FALSE, ci=FALSE, tidy=TRUE)
+  s3 <- summary(fitw, newdata=nd, t=ovarian$futime[1:2], cross=TRUE, ci=FALSE)[[2]]
+  s4 <- summary(fitw, newdata=nd, t=ovarian$futime[1:2], cross=TRUE, ci=FALSE, tidy=TRUE)
+  expect_equal(s1$est,s2$est[s2$time==115])
+  expect_equal(s1$est,s4$est[4])
+})
+
+test_that("summary with start and type=\"hazard\": hazard should not be changed by conditioning", {
+  d <- data.frame(time=rep(1:3, 2), x=rep(0:1, each=3))
+  fit <- flexsurvreg(Surv(time) ~ x, data=d, dist="exp",
+                    inits=c(0.2, log(2)), fixedpars=TRUE)
+  h <- summary(fit, newdata=list(x=0), type="hazard",
+               t=c(4, 5, 10), start=5, ci=FALSE)[[1]]$est
+  expect_equal(h, c(0, 0.2, 0.2))
+  hr <- hr_flexsurvreg(fit, newdata=data.frame(x=0:1),
+                      t=10, start=5, ci=FALSE)
+  expect_equal(hr$est, 2)
+})

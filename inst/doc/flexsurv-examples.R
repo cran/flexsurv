@@ -161,5 +161,3 @@ datt <- datt[datt$delay < datt$rtrunc, ]
 fitt <- flexsurvreg(Surv(delay, event) ~ 1, data=datt, rtrunc = rtrunc, dist="gamma")
 fitt
 summary(fitt, t=1, fn = mean_gamma)
-
-

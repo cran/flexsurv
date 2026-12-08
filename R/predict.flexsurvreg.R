@@ -33,10 +33,14 @@
 #'
 #' * \code{"hazard"} for hazards
 #'
-#' * \code{"link"} for fitted values of the location parameter, analogous to
-#'   the linear predictor in generalized linear models (\code{type = "lp"} and
-#'   \code{type = "linear"} are acceptable synonyms). This is on the natural
-#'   scale of the parameter, not the log scale. 
+#' * \code{"link"} for fitted values of the location parameter,
+#'   analogous to the linear predictor in generalized linear models
+#'   (\code{type = "lp"} and \code{type = "linear"} are acceptable
+#'   synonyms). This is on the natural scale of the parameter, not the
+#'   transformed scale.  For example, positive location parameters
+#'   (like \code{rate} in the exponential) are not log transformed and
+#'   remain positive, while unrestricted location parameters (like
+#'   \code{meanlog} for the log normal) remain unrestricted.
 #'
 #' @param times Vector of time horizons at which to compute fitted values.
 #'   Only applies when \code{type} is \code{"survival"}, \code{"cumhaz"},
@@ -68,6 +72,8 @@
 #'
 #' @param p Vector of quantiles at which to return fitted values when
 #'   \code{type = "quantile"}. Default is \code{c(0.1, 0.9)}.
+#'
+#' @inheritParams summary.flexsurvreg
 #'
 #' @param ... Not currently used.
 #'
@@ -124,6 +130,7 @@ predict.flexsurvreg <- function(object,
                                 conf.level = 0.95,
                                 se.fit = FALSE,
                                 p = c(0.1, 0.9),
+                                B = 1000,
                                 ...
                                 )
 {
@@ -213,7 +220,8 @@ predict.flexsurvreg <- function(object,
         se = se.fit,
         tidy = TRUE,
         na.action = na.pass,
-        cross = TRUE
+        cross = TRUE,
+        B = B
       )
     } else {
       # Avoid passing `t = times` for non-time based predictions
@@ -229,7 +237,8 @@ predict.flexsurvreg <- function(object,
         se = se.fit,
         tidy = TRUE,
         na.action = na.pass,
-        cross = TRUE
+        cross = TRUE,
+        B = B
       )
     }
 

@@ -22,8 +22,8 @@ fs1
 survreg(Surv(recyrs, censrec) ~ group, data = bc, dist = "weibull")
 
 ## ----results='hide',eval=FALSE----------------------------
-#  library(eha)
-#  aftreg(Surv(recyrs, censrec) ~ group, data = bc, dist = "weibull")
+# library(eha)
+# aftreg(Surv(recyrs, censrec) ~ group, data = bc, dist = "weibull")
 
 ## ---------------------------------------------------------
 fs2 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc, 
@@ -32,8 +32,8 @@ fs3 <- flexsurvreg(Surv(recyrs, censrec) ~ group + sigma(group), data = bc,
                    dist = "gengamma")
 
 ## ----eval=FALSE-------------------------------------------
-#  fs3 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc,
-#                     anc = list(sigma = ~ group), dist = "gengamma")
+# fs3 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc,
+#                    anc = list(sigma = ~ group), dist = "gengamma")
 
 ## ----surv,include=FALSE-----------------------------------
 cols <- c("#E495A5", "#86B875", "#7DB0DD") # from colorspace::rainbow_hcl(3)
@@ -64,28 +64,28 @@ median.weibull <- function(shape, scale) {
 summary(fs1, fn = median.weibull, t = 1, B = 10000)
 
 ## ----eval=FALSE-------------------------------------------
-#  custom.llogis <- list(name = "llogis",  pars = c("shape", "scale"),
-#                        location = "scale",
-#                        transforms = c(log, log),
-#                        inv.transforms = c(exp, exp),
-#                        inits = function(t){ c(1, median(t)) })
-#  fs4 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc,
-#                     dist = custom.llogis)
+# custom.llogis <- list(name = "llogis",  pars = c("shape", "scale"),
+#                       location = "scale",
+#                       transforms = c(log, log),
+#                       inv.transforms = c(exp, exp),
+#                       inits = function(t){ c(1, median(t)) })
+# fs4 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc,
+#                    dist = custom.llogis)
 
 ## ----eval=FALSE-------------------------------------------
-#  dmakeham3 <- function(x, shape1, shape2, scale, ...)  {
-#      dmakeham(x, shape = c(shape1, shape2), scale = scale, ...)
-#  }
-#  pmakeham3 <- function(q, shape1, shape2, scale, ...)  {
-#      pmakeham(q, shape = c(shape1, shape2), scale = scale, ...)
-#  }
+# dmakeham3 <- function(x, shape1, shape2, scale, ...)  {
+#     dmakeham(x, shape = c(shape1, shape2), scale = scale, ...)
+# }
+# pmakeham3 <- function(q, shape1, shape2, scale, ...)  {
+#     pmakeham(q, shape = c(shape1, shape2), scale = scale, ...)
+# }
 
 ## ----eval=FALSE-------------------------------------------
-#  dmakeham3 <- Vectorize(dmakeham3)
-#  pmakeham3 <- Vectorize(pmakeham3)
+# dmakeham3 <- Vectorize(dmakeham3)
+# pmakeham3 <- Vectorize(pmakeham3)
 
 ## ----eval=FALSE-------------------------------------------
-#  pmakeham3(c(0, 1, 1, Inf), 1, c(1, 1, 2, 1), 1)
+# pmakeham3(c(0, 1, 1, Inf), 1, c(1, 1, 2, 1), 1)
 
 ## ----echo=FALSE-------------------------------------------
 options(warn=-1)
@@ -144,9 +144,9 @@ sp4 <- flexsurvspline(Surv(recyrs, censrec) ~ group + gamma1(group) +
                         gamma2(group), data = bc, k = 1, scale = "hazard")
 
 ## ----eval=FALSE-------------------------------------------
-#  flexsurvspline(Surv(recyrs, censrec) ~ group + gamma1(group) +
-#                 gamma2(group) + treat + gamma1(treat),
-#                 data = bc, k = 1, scale = "hazard")
+# flexsurvspline(Surv(recyrs, censrec) ~ group + gamma1(group) +
+#                gamma2(group) + treat + gamma1(treat),
+#                data = bc, k = 1, scale = "hazard")
 
 ## ---------------------------------------------------------
 res <- t(sapply(list(fs1, fs2, fs3, sp1, sp2, sp3, sp4), 
@@ -195,10 +195,10 @@ dtime <- log(bc$recyrs)[bc$censrec == 1]
 ak <- list(knots = quantile(dtime, c(0, 0.5, 1)))
 
 ## ----eval=FALSE-------------------------------------------
-#  sp5 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc, aux = ak,
-#                     inits = c(0, 0, 0, 0, 0),
-#                     dist = custom.hsurvspline.lh3,
-#                     method = "L-BFGS-B", lower = c(-Inf, -Inf, -0.5),
-#                     upper = c(Inf, Inf, 0.5),
-#                     control = list(trace = 1, REPORT = 1))
+# sp5 <- flexsurvreg(Surv(recyrs, censrec) ~ group, data = bc, aux = ak,
+#                    inits = c(0, 0, 0, 0, 0),
+#                    dist = custom.hsurvspline.lh3,
+#                    method = "L-BFGS-B", lower = c(-Inf, -Inf, -0.5),
+#                    upper = c(Inf, Inf, 0.5),
+#                    control = list(trace = 1, REPORT = 1))
 

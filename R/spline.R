@@ -6,8 +6,7 @@
 ##' together in a single argument \code{gamma}. For the equivalent functions with
 ##' one argument per parameter, see \code{\link{Survsplinek}}.
 ##'
-##' @aliases dsurvspline psurvspline qsurvspline rsurvspline
-##' hsurvspline Hsurvspline mean_survspline rmst_survspline
+##' @aliases dsurvspline psurvspline qsurvspline rsurvspline hsurvspline Hsurvspline mean_survspline rmst_survspline
 ##' 
 ##' @param x,q,t Vector of times.
 ##'
@@ -502,14 +501,24 @@ flexsurv.splineinits <- function(t=NULL, mf, mml, aux)
     Y[,"status"] <- ifelse(Y[,"status"]==1, 1, 0)
     X <- mml[[1]][,-1,drop=FALSE]
    
-    ## Use only uncensored observations, unless < 5 of those, in which
-    ## case use all (coxph doesn't work if all censored). Impute as
-    ## alternative?
+    ## Regress the empirical log cumulative hazard on the spline basis
+    ## using only the uncensored observations, unless < 5 of those, in
+    ## which case use all.
+    ## With left-truncated / counting-process data, the Cox model is fitted
+    ## to all observations, so that the risk sets are correct.  Otherwise
+    ## the Cox model is fitted to the same observations as the regression.
+    ## This is the method used before flexsurv 2.4, kept so that fits to
+    ## data without delayed entry are unchanged.  Counting-process data
+    ## with all start times zero, e.g. Surv(0, t, d), are treated the same
+    ## as Surv(t, d).
+    counting <- identical(attr(Y, "type"), "counting") && any(Y[,"start"] > 0)
+    ok <- Y[,"start"] < Y[,"stop"]
     dead <- Y[,"status"]==1
     inc <- if (sum(dead) >= 5) dead else rep(TRUE, nrow(Y))
-    inc <- inc & Y[,"start"] < Y[,"stop"]
-   
-    ## Estimate empirical cumulative hazard for each observation 
+    inc <- inc & ok
+    coxinc <- if (counting) ok else inc
+
+    ## Estimate empirical cumulative hazard for each observation
     formdat <- as.data.frame(cbind(Y, X, weights=model.extract(mf, "weights")))
     names(formdat)[1:ncol(Y)] <- colnames(Y)
     form <- c("Surv(start, stop, status) ~")
@@ -518,23 +527,31 @@ flexsurv.splineinits <- function(t=NULL, mf, mml, aux)
         form <- paste(form, paste(paste0("X", 1:ncol(X)), collapse=" + "))
     }
     else form <- paste(form, "1")
-    formdat <- formdat[inc,]
-    cox <- coxph(as.formula(form), weights=weights, data=formdat)
-    
+    cox <- coxph(as.formula(form), weights=weights, data=formdat[coxinc,])
+
     if (ncol(X)>0){
         newdata <- as.data.frame(matrix(rep(0, ncol(X)), nrow=1))
         names(newdata) <- paste0("X", 1:ncol(X))
         surv <- survfit(cox, newdata=newdata)
-    } else surv <- survfit(cox)
+        if (counting) {
+            beta <- coef(cox)
+            beta[is.na(beta)] <- 0
+            lp <- as.numeric(X[inc,,drop=FALSE] %*% beta)
+        } else lp <- cox$linear.predictors
+    } else {
+        surv <- survfit(cox)
+        lp <- 0
+    }
     surv <- surv$surv[match(Y[inc,"stop"], surv$time)]
-    surv <- surv^exp(cox$linear.predictors)
+    surv <- surv^exp(lp)
     if (aux$scale=="hazard")
         logH <- log(-log(surv))
     else if (aux$scale=="odds")
         logH <- log((1 - surv)/surv)
     else if (aux$scale=="normal")
         logH <- qnorm(1 - surv)
-    x <- tsfn(Y[inc,"time"], aux$timescale)
+    time_col <- if (attr(Y, "type") == "counting") "stop" else "time"
+    x <- tsfn(Y[inc,time_col], aux$timescale)
     b <- if (!is.null(aux$knots)) basis(aux$knots, x, spline=aux$spline) else cbind(1, x)
     
     ## Regress empirical logH on covariates and spline basis to obtain
@@ -542,10 +559,22 @@ flexsurv.splineinits <- function(t=NULL, mf, mml, aux)
     ## Constrain initial spline function to be increasing, using
     ## quadratic programming
     Xq <- cbind(b, X[inc,,drop=FALSE])
+    ## Points at which the monotonicity constraint is imposed: the
+    ## observed x, with the smallest and largest of those pushed slightly
+    ## outwards.  With counting-process data, these are the smallest and
+    ## largest of those used in the regression.
     kx <- x
-    kr <- diff(range(x))
-    kx[1] <- x[1] - 0.01*kr
-    kx[length(kx)] <- x[length(kx)] + 0.01*kr
+    if (counting) {
+        xfin <- ifelse(is.finite(logH), x, NA)
+        imin <- which.min(xfin); imax <- which.max(xfin)
+        kr <- x[imax] - x[imin]
+        kx[imin] <- x[imin] - 0.01*kr
+        kx[imax] <- x[imax] + 0.01*kr
+    } else {
+        kr <- diff(range(x))
+        kx[1] <- x[1] - 0.01*kr
+        kx[length(kx)] <- x[length(kx)] + 0.01*kr
+    }
     db <- if (!is.null(aux$knots)) dbasis(aux$knots, kx, spline=aux$spline) else cbind(0, kx)
     dXq <- cbind(db, matrix(0, nrow=nrow(db), ncol=ncol(X)))
     nints <- length(mml)-1

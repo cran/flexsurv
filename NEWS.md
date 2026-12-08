@@ -1,3 +1,66 @@
+
+# Version 2.4.0 (2026-12-07)
+
+## New features
+
+* Utility `custom_pexp()` to enable a piecewise-constant hazard
+  model with any time cuts to be used as a custom distribution in 
+  `flexsurvreg()`.
+
+* Added `t0` arguments to `pmatrix.fs()` and `totlos.fs()` to allow
+  prediction of transition probabilities and total length of stay for
+  periods starting at times other than 0.
+
+* Robustified standard errors in weighted estimation for some
+  parametric models, specifically, those with analytic likelihood
+  derivatives: exponential, Weibull, Gompertz and hazard spline.
+
+* `B` argument added to `predict.flexsurvreg()` (#197).
+
+## Bug fixes and refinements
+
+* Initialisation of `flexsurvspline()` models with left-truncation now
+  more robust (#217).
+
+* `dgengamma()` now more robust near the log-normal special case (issue
+  #221, PR #222)
+
+* Corrected likelihood derivatives for right-truncated `flexsurvreg()`
+  models, which improves convergence (issue #219, PR #220).
+
+* Bug fix for models with both background hazard (`bhazard`) and
+  delayed entry (issue #223, PR #224).
+  
+* Bug fix for `summary(type=hazard)` when conditioning on survival to
+  `start` (#225, #226).
+
+* In `standsurv()`, corrections to bootstrap standard errors for
+  contrasts (#227, #228), behaviour with ancillary covariates (#229,
+  #230), weighted standardisation with all-cause hazard
+  (#231, #232), and confidence intervals other than 95% (#195).
+
+* Gompertz fitting more stable near `shape=0` (#234).
+
+* Fix for `summary(...,cross=FALSE,tidy=FALSE)` (#198). 
+
+## Documentation improvements
+
+* Corrected documentation in the distributions vignette: 
+
+    - the gamma location parameter is `rate` not `scale`
+	
+	- missing minus sign in the link function for the normal-scale
+      spline
+
+* Corrections and clarifications for the table of models in
+  `help(flexsurvreg)` explaining the meaning of the sign of the
+  covariate effects.
+  
+* Miscellaneous minor documentation improvements.
+
+Thank you to all who have contributed code or reported issues for this version: @bitowaqr @jarbet @algoria-contributions @sciatro @bblodfon @Alebarbar @jwb133 @mikesweeting (and anyone else who reported issues via email).
+
+
 # Version 2.3.2 (2024-08-16)
 
 * Vignette source included to satisfy CRAN checks.
@@ -55,6 +118,10 @@
   ancillary part of the model specification.
 
 * Fix for computing quantiles for custom distributions (#187).
+
+* Default spline knots for models with interval censoring are now based on quantiles of times that include the interval midpoints, as well as the event times.
+
+* Estimation for models with left and interval censoring now uses numeric derivatives, rather than analytic derivatives that ignore left or interval censored observations.
 
 Thank you to all who have contributed code for this version: @mikesweeting @stephematician @ndunnewind @mattwarkentin @hfrick @kkmann; or reported issues: @anddis @irtimmins @sbihorel @zou-ims @aghaynes @huftis @mafed @hezht3 @sebffischer (and anyone else who reported issues via email).
 

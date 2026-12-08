@@ -110,11 +110,11 @@ S(t | \lambda, a) = \exp(- \lambda t^ a), \qquad \lambda>0, a>0
 \subsection*{Gamma}
 
 \verb+flexsurvreg(..., dist="gamma")+\\
-\code{dgamma(..., shape=a, scale=mu)}
+\code{dgamma(..., shape=a, rate=mu)}
 
 \[
   S(t | a, \mu) = 1 - \int_{0}^t 
-  \frac{x^{a-1} \exp{-(x/\mu)}}{\mu^a \Gamma(a)}
+  \frac{x^{a-1} \mu^a \exp{-(\mu x)}}{\Gamma(a)}
     dx, \qquad \mu>0, a>0
 \]
 
@@ -274,7 +274,7 @@ The link function relating the survivor function to the spline is:
 g(S(t)) =  \begin{array}{ll}
 \log(-\log(S(t))) &\verb+(scale="hazard")+ \\
 \log(S(t)^{-1} - 1)      &                  \verb+(scale="odds")+ \\
-\Phi^{-1}(S(t)) &     \verb+(scale="normal")+ \\
+-\Phi^{-1}(S(t)) &     \verb+(scale="normal")+ \\
                       \end{array}
                     \]
 
@@ -284,7 +284,9 @@ The location parameter is
 
 \[  \gamma_{0j} = z_j \bbeta \]
 
-For \verb+scale="hazard"+, the hazard ratio is $\exp(\bbeta)$.
+so that higher values of the location parameter $\gamma_0$ lead to higher hazards, or lower survival, for all three choices of link function.  For \verb+scale="hazard"+, $\exp(\bbeta)$ is the hazard ratio, and for \verb+scale="odds"+, $\exp(\bbeta)$ is an odds ratio. 
+
+                    
 
 \end{document}
 

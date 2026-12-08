@@ -324,6 +324,7 @@ standsurv <- function(object, newdata = NULL, at = list(list()), atreference = 1
   
   ## Loop over at()
   stand.pred.list <- dat.list <- list()
+  rawsim <- NULL
   for(i in 1:length(at)){
     dat <- data
     covs <- at[[i]]
@@ -332,7 +333,7 @@ standsurv <- function(object, newdata = NULL, at = list(list()), atreference = 1
     ## to standardize over, so just use 1 row of data
     ## do not use this shortcut for type2 = "acsurvival", type2 = "achazard", type = "acrmst"
     ## or type = "acquantile" as we require individual expected survivals for these methods
-    allcovs <- all.vars(formula(x)[-2])
+    allcovs <- all.vars(x$concat.formula[-2])
     if(all(allcovs %in% covnames) & !weighted & !(type2 %in% c("acsurvival", "achazard", "acrmst", "acquantile"))){
       dat <- dat[1,,drop=F]
     }
@@ -351,7 +352,6 @@ standsurv <- function(object, newdata = NULL, at = list(list()), atreference = 1
       if(boot == TRUE){
         if(i==1)
           message("Calculating bootstrap standard errors / confidence intervals")      
-        rawsim <- NULL
         bootresults <- boot.standsurv(object, B, dat, i, t, type, type2, weighted, 
                                       se, ci, cl, rawsim, predsum, expsurv,
                                       rmap=substitute(rmap), ratetable=ratetable, scale.ratetable=scale.ratetable,
@@ -388,9 +388,11 @@ standsurv <- function(object, newdata = NULL, at = list(list()), atreference = 1
         for(i in cnums){
           standpred <- standpred %>% mutate("contrast{i}_{atreference}" := .data[[paste0("at", i)]] - .data[[paste0("at", atreference)]])
           if(ci == TRUE){
-            stand.pred.quant <- apply(stand.pred.list[[i]] - stand.pred.list[[atreference]], 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE))
-            stand.pred.quant <- as_tibble(t(stand.pred.quant)) %>% rename("contrast{i}_{atreference}_lci" := "2.5%", "contrast{i}_{atreference}_uci" := "97.5%")
-            standpred <- standpred %>% bind_cols(stand.pred.quant)
+            stand.pred.quant0 <- apply(stand.pred.list[[i]] - stand.pred.list[[atreference]], 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE))
+            stand.pred.quant1 <- as_tibble(t(stand.pred.quant0))
+            stand.pred.quant2 <-  stand.pred.quant1 %>% 
+              rename("contrast{i}_{atreference}_lci" := names(stand.pred.quant1)[1], "contrast{i}_{atreference}_uci" := names(stand.pred.quant1)[2])
+            standpred <- standpred %>% bind_cols(stand.pred.quant2)
           }
           if(se == TRUE){
             stand.pred.se <- tibble("contrast{i}_{atreference}_se" := apply(stand.pred.list[[i]] - stand.pred.list[[atreference]], 2, sd, na.rm=TRUE))
@@ -402,9 +404,11 @@ standsurv <- function(object, newdata = NULL, at = list(list()), atreference = 1
         for(i in cnums){
           standpred <- standpred %>% mutate("contrast{i}_{atreference}" := .data[[paste0("at", i)]] / .data[[paste0("at", atreference)]])
           if(ci == TRUE){
-            stand.pred.quant <- apply(stand.pred.list[[i]] / stand.pred.list[[atreference]], 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE))
-            stand.pred.quant <- as_tibble(t(stand.pred.quant)) %>% rename("contrast{i}_{atreference}_lci" := "2.5%", "contrast{i}_{atreference}_uci" := "97.5%")
-            standpred <- standpred %>% bind_cols(stand.pred.quant)
+            stand.pred.quant0 <- apply(stand.pred.list[[i]] / stand.pred.list[[atreference]], 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE))
+            stand.pred.quant1 <- as_tibble(t(stand.pred.quant0))
+            stand.pred.quant2 <-  stand.pred.quant1 %>% 
+              rename("contrast{i}_{atreference}_lci" := names(stand.pred.quant1)[1], "contrast{i}_{atreference}_uci" := names(stand.pred.quant1)[2])
+            standpred <- standpred %>% bind_cols(stand.pred.quant2)
           }
           if(se == TRUE){
             stand.pred.se <- tibble("contrast{i}_{atreference}_se" := apply(stand.pred.list[[i]] / stand.pred.list[[atreference]], 2, sd, na.rm=TRUE))
@@ -555,7 +559,7 @@ standsurv.fn.achazard <- function(t, object, newdata, i, weighted, tr.fun, expsu
   if(weighted){
     pred$weights <- rep(newdata$`(weights)`, each=length(t))
     predsum <- pred %>% group_by(levels.fct, time) %>% 
-      summarise("at{i}" := tr.fun(weighted.mean(.data$excessh*.data$eh, .data$rs*.data$es * .data$weights))) %>%
+      summarise("at{i}" := tr.fun(weighted.mean(.data$excessh + .data$eh, .data$rs*.data$es * .data$weights))) %>%
       ungroup() %>% select(-levels.fct)
   } else {
     predsum <- pred %>% group_by(levels.fct, time) %>% 
@@ -722,10 +726,11 @@ boot.standsurv <- function(object, B, dat, i, t, type, type2, weighted, se, ci, 
     predsum <- predsum %>% bind_cols(stand.pred.se)
   }
   if(ci == TRUE){
-    stand.pred.quant <- apply(stand.pred, 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE) )
-    stand.pred.quant <- as_tibble(t(stand.pred.quant)) %>% 
-      rename("at{i}_lci" := "2.5%", "at{i}_uci" := "97.5%")
-    predsum <- predsum %>% bind_cols(stand.pred.quant)
+    stand.pred.quant0 <- apply(stand.pred, 2, function(x)quantile(x, c((1-cl)/2, 1 - (1-cl)/2), na.rm=TRUE) )
+    stand.pred.quant1 <- as_tibble(t(stand.pred.quant0))
+    stand.pred.quant2 <-  stand.pred.quant1 %>% 
+      rename("at{i}_lci" := names(stand.pred.quant1)[1], "at{i}_uci" := names(stand.pred.quant1)[2])
+    predsum <- predsum %>% bind_cols(stand.pred.quant2)
   }
   
   return(list(predsum = predsum, stand.pred=stand.pred, rawsim=rawsim))
